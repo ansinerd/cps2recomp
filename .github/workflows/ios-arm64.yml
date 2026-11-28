@@ -57,6 +57,17 @@ jobs:
 
       - name: Configure CPS2Recomp for iOS
         run: |
+          SDL_CONFIG=$(find "$RUNNER_TEMP/SDL-ios" -name SDL3Config.cmake -print -quit)
+
+          if [ -z "$SDL_CONFIG" ]; then
+            echo "SDL3Config.cmake not found"
+            find "$RUNNER_TEMP/SDL-ios" -name "*.cmake"
+            exit 1
+          fi
+
+          SDL_DIR=$(dirname "$SDL_CONFIG")
+          echo "SDL3 package directory: $SDL_DIR"
+
           cmake -S . -B build/ios-sfa3 \
             -G Ninja \
             -DCMAKE_SYSTEM_NAME=iOS \
@@ -64,6 +75,8 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
             -DCMAKE_BUILD_TYPE=Release \
+            -DSDL3_DIR="$SDL_DIR" \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/SDL-ios" \
             -DGAME=sfa3 \
             -DGAME_DIR="$PWD/games/sfa3" \
