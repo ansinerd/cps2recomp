@@ -1,4 +1,4 @@
-﻿name: iOS ARM64 Build
+name: iOS ARM64 Build
 
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
       - name: Build SDL3 for iOS ARM64
         run: |
           cmake -S "$RUNNER_TEMP/SDL" \
-            -B "$RUNNER_TEMP/SDL-build" \
+            -B "$RUNNER_TEMP/SDL/build-ios" \
             -G Ninja \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphoneos \
@@ -47,8 +47,8 @@ jobs:
             -DSDL_STATIC=ON \
             -DSDL_TESTS=OFF
 
-          cmake --build "$RUNNER_TEMP/SDL-build" --parallel 4
-          cmake --install "$RUNNER_TEMP/SDL-build"
+          cmake --build "$RUNNER_TEMP/SDL/build-ios" --parallel 4
+          cmake --install "$RUNNER_TEMP/SDL/build-ios"
 
       - name: Generate ROM-free game configuration
         run: |
