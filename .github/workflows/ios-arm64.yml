@@ -1,0 +1,87 @@
+﻿name: iOS ARM64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-port]
+
+jobs:
+  ios-arm64:
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify Apple toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos clang --version
+          cmake --version
+
+      - name: Install build tools
+        run: brew install ninja
+
+      - name: Download SDL3
+        run: |
+          git clone --depth 1 --branch release-3.4.16 \
+            https://github.com/libsdl-org/SDL.git \
+            "$RUNNER_TEMP/SDL"
+
+      - name: Build SDL3 for iOS ARM64
+        run: |
+          cmake -S "$RUNNER_TEMP/SDL" \
+            -B "$RUNNER_TEMP/SDL-build" \
+            -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/SDL-ios" \
+            -DSDL_SHARED=OFF \
+            -DSDL_STATIC=ON \
+            -DSDL_TESTS=OFF
+
+          cmake --build "$RUNNER_TEMP/SDL-build" --parallel 4
+          cmake --install "$RUNNER_TEMP/SDL-build"
+
+      - name: Generate ROM-free game configuration
+        run: |
+          make GAME=sfa3 NO_ROM=1 NO_APP=1 gen
+          ls -la work/sfa3/gen
+
+      - name: Configure CPS2Recomp for iOS
+        run: |
+          cmake -S . -B build/ios-sfa3 \
+            -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/SDL-ios" \
+            -DGAME=sfa3 \
+            -DGAME_DIR="$PWD/games/sfa3" \
+            -DWORK_DIR="$PWD/work/sfa3"
+
+      - name: Compile Street Fighter Alpha 3 runtime
+        run: |
+          cmake --build build/ios-sfa3 \
+            --target sfa3 --parallel 4
+
+      - name: Verify ARM64 executable
+        run: |
+          file build/ios-sfa3/sfa3
+          xcrun vtool -show-build build/ios-sfa3/sfa3
+          otool -L build/ios-sfa3/sfa3
+
+      - name: Upload ARM64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: CPS2Recomp-sfa3-ios-arm64
+          path: build/ios-sfa3/sfa3

@@ -34,7 +34,7 @@ using namespace cps2recomp;
 
 namespace port {
 
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(CPS2RECOMP_IOS)
 void HandFrontToLauncher(); // (front_macos.mm)
 #endif
 
@@ -1210,7 +1210,7 @@ int RunWindowed(Port &port) {
     // be in front for it to come forward)
     if (ProgramEnded() == kNextGame && !MultiGame().empty()) {
         KeepPlacement(window);
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(CPS2RECOMP_IOS)
         HandFrontToLauncher();
 #endif
     }
