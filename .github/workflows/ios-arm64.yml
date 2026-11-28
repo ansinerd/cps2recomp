@@ -89,12 +89,30 @@ jobs:
 
       - name: Verify ARM64 executable
         run: |
-          file build/ios-sfa3/sfa3
-          xcrun vtool -show-build build/ios-sfa3/sfa3
-          otool -L build/ios-sfa3/sfa3
+          echo "Searching build output..."
+          find build/ios-sfa3 -type f -name "sfa3"
+
+          BIN=$(find build/ios-sfa3 -type f -name "sfa3" -print -quit)
+
+          if [ -z "$BIN" ]; then
+            echo "Executable not found"
+            find build/ios-sfa3 -type f -perm -111
+            exit 1
+          fi
+
+          echo "Executable found: $BIN"
+
+          file "$BIN"
+          xcrun lipo -verify_arch arm64 "$BIN"
+          xcrun vtool -show-build "$BIN"
+          otool -L "$BIN"
+
+          mkdir -p artifacts
+          cp "$BIN" artifacts/sfa3
 
       - name: Upload ARM64 build
         uses: actions/upload-artifact@v4
         with:
           name: CPS2Recomp-sfa3-ios-arm64
-          path: build/ios-sfa3/sfa3
+          path: artifacts/sfa3
+          if-no-files-found: error
