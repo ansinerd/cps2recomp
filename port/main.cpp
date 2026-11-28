@@ -5427,15 +5427,49 @@ int main(int argc, char **argv) {
     port::UseLanguage();
 #ifdef __ANDROID__
     port::StartOnAndroid();
-#else
+#elif !defined(CPS2RECOMP_IOS)
     if (argc == 1 && StartLauncher()) {
         return 0;
     }
 #endif
     port::Port p;
+
+#ifdef CPS2RECOMP_IOS
+    // Native iOS standalone startup
+    const char *iosBase = SDL_GetBasePath();
+    char *iosPref = SDL_GetPrefPath("CPS2Recomp", GAME_ID);
+
+    if (!iosBase || !iosPref) {
+        SDL_free(iosPref);
+        SayFailed(p.opt, "Unable to locate iOS application paths");
+        return 1;
+    }
+
+    const std::string bundlePath = iosBase;
+    const std::string savePath = iosPref;
+    SDL_free(iosPref);
+
+    p.opt.romPath = bundlePath + "rom/" + GAME_ROM_SET + ".zip";
+    p.opt.eepromPath = savePath + "eeprom.bin";
+    p.opt.settingsPath = savePath + "settings.ini";
+    p.opt.fullscreen = true;
+
+    freopen((savePath + "startup.log").c_str(), "a", stderr);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+
+    fprintf(stderr, "Native iOS startup\n");
+    fprintf(stderr, "ROM: %s\n", p.opt.romPath.c_str());
+    fprintf(stderr, "Save directory: %s\n", savePath.c_str());
+
+    if (!std::filesystem::exists(p.opt.romPath)) {
+        SayFailed(p.opt, "Bundled ROM not found: " + p.opt.romPath);
+        return 1;
+    }
+#else
     if (!ParseArgs(argc, argv, p.opt)) {
         return 2;
     }
+#endif
     std::string error;
     if (!p.Init(error)) {
         SayFailed(p.opt, argc == 1 ? error + "\n\nStart the game with its launcher (" GAME_ID "-launcher), which passes it your ROM set." : error);

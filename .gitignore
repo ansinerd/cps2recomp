@@ -9,3 +9,13 @@ rom/
 *.state
 state*.bin
 frame_data.csv
+
+# iOS local build outputs and private resources
+/ios/artifacts/
+/ios/*.log
+/ios/*-error.txt
+*.ipa
+*.app/
+*.mobileprovision
+*.p12
+*.sdk/
