@@ -43,7 +43,8 @@ RUN_ARGS = --rom "$(ROM)" --eeprom $(WORK)/eeprom.bin --settings $(WORK)/setting
 SHARES := $(shell $(CFG) sources $(GAME))
 # Another set the game reads (game.cfg's extra_set: characters of another game taken in, tools/graft.py)
 EXTRA_SET := $(shell $(CFG) extra_set $(GAME))
-HOOK_SOURCES := games/$(GAME)/src$(foreach g,$(SHARES),:games/$(g)/src)
+PATHSEP := $(shell python3 -c "import os; print(os.pathsep)")
+HOOK_SOURCES := games/$(GAME)/src$(foreach g,$(SHARES),$(PATHSEP)games/$(g)/src)
 
 PROGRAM := $(WORK)/program.bin
 # The entries files: the addresses the game's code was seen to reach by computed jumps (68000; .z80: the sound
@@ -96,7 +97,7 @@ gen:
 		python3 $(CR)/tools/recomp.py --program $(PROGRAM) --entries $(ENTRIES) --out $(GEN) \
 			--limit $(shell $(CFG) code_end $(GAME)) --list $(WORK)/program.lst \
 			--guess $(WORK)/guessed.txt --data $(PROGRAM).data \
-			--hook-sources "$(HOOK_SOURCES)" --places games/$(GAME)/family.h --hooks $(GEN)/graft_data_hooks.txt:$(GEN)/region_hooks.txt:$(GEN)/video_hooks.txt --watches $(GEN)/video_watches.txt; \
+			--hook-sources "$(HOOK_SOURCES)" --places games/$(GAME)/family.h --hooks "$(GEN)/graft_data_hooks.txt$(PATHSEP)$(GEN)/region_hooks.txt$(PATHSEP)$(GEN)/video_hooks.txt" --watches $(GEN)/video_watches.txt; \
 	fi
 	@if [ -f $(PROGRAM).z80 ]; then \
 		python3 $(CR)/tools/recompz80.py --program $(PROGRAM).z80 --entries $(ENTRIES).z80 --out $(GEN) \
