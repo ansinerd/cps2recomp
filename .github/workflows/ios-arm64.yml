@@ -103,16 +103,17 @@ jobs:
           echo "Executable found: $BIN"
 
           file "$BIN"
-          xcrun lipo -verify_arch arm64 "$BIN"
+          xcrun lipo "$BIN" -verify_arch arm64
           xcrun vtool -show-build "$BIN"
           otool -L "$BIN"
 
           mkdir -p artifacts
           cp "$BIN" artifacts/sfa3
+          ditto -c -k --keepParent build/ios-sfa3/sfa3.app artifacts/sfa3-app.zip
 
       - name: Upload ARM64 build
         uses: actions/upload-artifact@v4
         with:
           name: CPS2Recomp-sfa3-ios-arm64
-          path: artifacts/sfa3
+          path: artifacts/
           if-no-files-found: error
